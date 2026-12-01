@@ -11,13 +11,13 @@ export type SubGroup = {
   status: "Active" | "Inactive"
 }
 
-export function useSubGroups() {
+export function useSubGroups(initialLimit = 10) {
   const [subGroups, setSubGroups] = useState<SubGroup[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   
   const [page, setPage] = useState(1)
-  const [limit, setLimit] = useState(10)
+  const [limit, setLimit] = useState(initialLimit)
   const [search, setSearch] = useState("")
   const [debouncedSearch, setDebouncedSearch] = useState("")
   const [pagination, setPagination] = useState({

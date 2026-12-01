@@ -385,35 +385,46 @@ export function purchaseOrderReceiptHtml(
         <style>
           @import url('https://fonts.googleapis.com/css2?family=Cambria:wght@400;700&display=swap');
           @page {
-            size: A4;
+            size: A4 portrait;
             margin: 0;
           }
           * {
             box-sizing: border-box;
           }
+          html {
+            margin: 0;
+            padding: 0;
+          }
           body {
             font-family: 'Cambria', 'Times New Roman', serif;
             color: #000;
             background: #ffffff;
-            margin: 0;
-            padding: 35px 40px 140px 40px;
+            margin: 0 auto;
+            padding: 24px 32px 115px 32px;
             font-size: 12px;
-            line-height: 1.4;
-            width: 210mm;
-            min-height: 297mm;
+            line-height: 1.35;
+            width: 100%;
+            max-width: 210mm;
+            min-height: 296mm;
             box-sizing: border-box;
             position: relative;
           }
           @media print {
+            html, body {
+              width: 100% !important;
+              max-width: 100% !important;
+              height: 100% !important;
+              min-height: 100% !important;
+              margin: 0 !important;
+              overflow-x: hidden;
+            }
             body {
               -webkit-print-color-adjust: exact;
               print-color-adjust: exact;
-              width: 100%;
-              min-height: 100%;
-              padding: 35px 40px 140px 40px;
+              padding: 20px 30px 110px 30px;
             }
             .no-print {
-              display: none;
+              display: none !important;
             }
             .page-break {
               page-break-before: always;
@@ -428,11 +439,13 @@ export function purchaseOrderReceiptHtml(
               bottom: 0;
               left: 0;
               right: 0;
+              height: 110px;
             }
             .authorization-signature {
               position: fixed;
-              bottom: 50px;
-              left: 40px;
+              bottom: 36px;
+              left: 30px;
+              width: 240px;
             }
           }
           .header-container {
@@ -549,7 +562,7 @@ export function purchaseOrderReceiptHtml(
             transform: translate(-50%, -50%);
             opacity: 0.08;
             z-index: 0;
-            width: 600px;
+            width: 420px;
             pointer-events: none;
             mix-blend-mode: multiply;
             filter: contrast(1.2) brightness(1.05);
@@ -846,7 +859,7 @@ export function purchaseOrderReceiptHtml(
             }
           </div>
         </div>`
-            : `<div style="height: 30px;"></div>`
+            : ""
         }
 
         <div class="authorization-signature">

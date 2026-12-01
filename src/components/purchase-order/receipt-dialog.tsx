@@ -5,6 +5,7 @@ import { Printer, CheckCircle2, XCircle, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SendWhatsAppDialog, WhatsAppIcon } from "@/components/purchase-order/send-whatsapp-dialog";
+import { useAuthStore } from "@/store/use-auth-store";
 
 type Props = {
   open: boolean;
@@ -71,6 +72,10 @@ export function ReceiptDialog({ open, onOpenChange, po, allReceived = false, onA
   const [isWhatsAppOpen, setIsWhatsAppOpen] = useState(false);
   const receipts = po?.receipts || [];
   const receipt = receipts[receipts.length - 1] || {};
+  const user = useAuthStore((state) => state.user);
+  const roleName = String(user?.roleId?.name || "").toLowerCase().trim();
+  const isManager = roleName === "manager" || roleName.includes("manager");
+
   const receiptItems = receipt.items || [];
   const receiptDate = receipt.receiptDate || receipt.createdAt || po?.createdAt;
 
@@ -360,23 +365,27 @@ export function ReceiptDialog({ open, onOpenChange, po, allReceived = false, onA
                 <CheckCircle2 className="h-4 w-4" /> Approve
               </Button>
             )}
-            <Button
-              onClick={() => setIsWhatsAppOpen(true)}
-              className="h-9 gap-2 bg-[#25D366] hover:bg-[#20ba59] text-xs font-bold text-white shadow-xs rounded-lg active:scale-98 transition-all"
-            >
-              <WhatsAppIcon className="h-4 w-4" /> Send to Vendor
-            </Button>
+            {!isManager && (
+              <Button
+                onClick={() => setIsWhatsAppOpen(true)}
+                className="h-9 gap-2 bg-[#25D366] hover:bg-[#20ba59] text-xs font-bold text-white shadow-xs rounded-lg active:scale-98 transition-all"
+              >
+                <WhatsAppIcon className="h-4 w-4" /> Send to Vendor
+              </Button>
+            )}
           </div>
         </div>
       </DialogContent>
     </Dialog>
 
-    <SendWhatsAppDialog
-      open={isWhatsAppOpen}
-      onOpenChange={setIsWhatsAppOpen}
-      po={po}
-      mode="receipt"
-    />
+    {!isManager && (
+      <SendWhatsAppDialog
+        open={isWhatsAppOpen}
+        onOpenChange={setIsWhatsAppOpen}
+        po={po}
+        mode="receipt"
+      />
+    )}
   </>
   );
 }

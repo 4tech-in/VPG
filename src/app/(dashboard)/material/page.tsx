@@ -95,6 +95,90 @@ export interface InwardRegisterRow {
   receiptId?: string;
 }
 
+function SearchableFilterSelect({
+  value,
+  onChange,
+  options,
+  allLabel,
+  searchPlaceholder,
+  disabled = false,
+}: {
+  value: string;
+  onChange: (val: string) => void;
+  options: Array<{ value: string; label: string }>;
+  allLabel: string;
+  searchPlaceholder: string;
+  disabled?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const selectedLabel = options.find((opt) => opt.value === value)?.label;
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          role="combobox"
+          aria-expanded={open}
+          disabled={disabled}
+          className="w-full h-11 rounded-xl bg-zinc-50 border-zinc-100 focus-visible:ring-primary focus-visible:bg-white font-bold text-sm px-3 justify-between shadow-sm hover:bg-zinc-50"
+        >
+          <span className="truncate text-left">{selectedLabel || allLabel}</span>
+          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        className="w-[--radix-popover-trigger-width] p-0 rounded-xl border-zinc-100 shadow-xl bg-white"
+        align="start"
+      >
+        <Command>
+          <CommandInput placeholder={searchPlaceholder} className="h-10" />
+          <CommandList className="max-h-60 overflow-y-auto">
+            <CommandEmpty>No results found.</CommandEmpty>
+            <CommandGroup>
+              <CommandItem
+                value={allLabel}
+                onSelect={() => {
+                  onChange("");
+                  setOpen(false);
+                }}
+                className="font-bold text-xs text-zinc-700 cursor-pointer"
+              >
+                <Check
+                  className={cn(
+                    "mr-2 h-4 w-4",
+                    value === "" ? "opacity-100" : "opacity-0"
+                  )}
+                />
+                {allLabel}
+              </CommandItem>
+              {options.map((opt) => (
+                <CommandItem
+                  key={opt.value}
+                  value={opt.label}
+                  onSelect={() => {
+                    onChange(opt.value);
+                    setOpen(false);
+                  }}
+                  className="font-bold text-xs text-zinc-700 cursor-pointer"
+                >
+                  <Check
+                    className={cn(
+                      "mr-2 h-4 w-4",
+                      value === opt.value ? "opacity-100" : "opacity-0"
+                    )}
+                  />
+                  {opt.label}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 export default function MaterialMasterPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -137,12 +221,12 @@ export default function MaterialMasterPage() {
     purchaseOrderType: "material"
   });
 
-  const { projects } = useProjects();
-  const { vendors } = useVendors();
+  const { projects } = useProjects(true, 1000);
+  const { vendors } = useVendors(true, 1000);
   const { items } = useItems(true, 1000);
   const { units } = useUnits(true, 1000);
-  const { groups } = useGroups();
-  const { subGroups } = useSubGroups();
+  const { groups } = useGroups(true, 1000);
+  const { subGroups } = useSubGroups(1000);
   const [isItemDropdownOpen, setIsItemDropdownOpen] = useState(false);
 
   const unitsMap = useMemo(() => {
@@ -1332,54 +1416,50 @@ export default function MaterialMasterPage() {
 
             <div className="space-y-2">
               <Label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Project</Label>
-              <select 
+              <SearchableFilterSelect
                 value={poFilters.projectId}
-                onChange={e => setPoFilters(prev => ({ ...prev, projectId: e.target.value }))}
-                className="h-11 w-full rounded-xl bg-zinc-50 border-zinc-100 font-bold text-sm px-3 focus:ring-primary shadow-sm"
-              >
-                <option value="">All Projects</option>
-                {projects.map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
+                onChange={(val) => setPoFilters(prev => ({ ...prev, projectId: val }))}
+                options={projects.map((p: any) => ({ value: p.id, label: p.name }))}
+                allLabel="All Projects"
+                searchPlaceholder="Search projects..."
+              />
             </div>
 
             <div className="space-y-2">
               <Label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Vendor</Label>
-              <select 
+              <SearchableFilterSelect
                 value={poFilters.vendorId}
-                onChange={e => setPoFilters(prev => ({ ...prev, vendorId: e.target.value }))}
-                className="h-11 w-full rounded-xl bg-zinc-50 border-zinc-100 font-bold text-sm px-3 focus:ring-primary shadow-sm"
-              >
-                <option value="">All Vendors</option>
-                {vendors.map((v: any) => <option key={v.id} value={v.id}>{v.name}</option>)}
-              </select>
+                onChange={(val) => setPoFilters(prev => ({ ...prev, vendorId: val }))}
+                options={vendors.map((v: any) => ({ value: v.id, label: v.name }))}
+                allLabel="All Vendors"
+                searchPlaceholder="Search vendors..."
+              />
             </div>
 
             <div className="space-y-2">
               <Label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Group</Label>
-              <select 
+              <SearchableFilterSelect
                 value={poFilters.groupId}
-                onChange={e => setPoFilters(prev => ({ ...prev, groupId: e.target.value, subGroupId: "", itemId: "" }))}
-                className="h-11 w-full rounded-xl bg-zinc-50 border-zinc-100 font-bold text-sm px-3 focus:ring-primary shadow-sm"
+                onChange={(val) => setPoFilters(prev => ({ ...prev, groupId: val, subGroupId: "", itemId: "" }))}
+                options={groups.map((g: any) => ({ value: g.id, label: g.name }))}
+                allLabel="All Groups"
+                searchPlaceholder="Search groups..."
                 disabled={poFilters.purchaseOrderType === "assets"}
-              >
-                <option value="">All Groups</option>
-                {groups.map((g: any) => <option key={g.id} value={g.id}>{g.name}</option>)}
-              </select>
+              />
             </div>
 
             <div className="space-y-2">
               <Label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Sub Group</Label>
-              <select 
+              <SearchableFilterSelect
                 value={poFilters.subGroupId}
-                onChange={e => setPoFilters(prev => ({ ...prev, subGroupId: e.target.value, itemId: "" }))}
-                className="h-11 w-full rounded-xl bg-zinc-50 border-zinc-100 font-bold text-sm px-3 focus:ring-primary shadow-sm"
+                onChange={(val) => setPoFilters(prev => ({ ...prev, subGroupId: val, itemId: "" }))}
+                options={subGroups
+                  .filter((s: any) => !poFilters.groupId || s.groupId === poFilters.groupId)
+                  .map((s: any) => ({ value: s.id, label: s.subGroup }))}
+                allLabel="All Sub Groups"
+                searchPlaceholder="Search sub groups..."
                 disabled={poFilters.purchaseOrderType === "assets"}
-              >
-                <option value="">All Sub Groups</option>
-                {subGroups.filter((s: any) => !poFilters.groupId || s.groupId === poFilters.groupId).map((s: any) => (
-                  <option key={s.id} value={s.id}>{s.subGroup}</option>
-                ))}
-              </select>
+              />
             </div>
 
             <div className="space-y-2">
@@ -1405,7 +1485,7 @@ export default function MaterialMasterPage() {
                 <PopoverContent className="w-[--radix-popover-trigger-width] p-0 rounded-xl border-zinc-100 shadow-xl bg-white" align="start">
                   <Command>
                     <CommandInput placeholder={poFilters.purchaseOrderType === "assets" ? "Search assets..." : "Search items..."} className="h-10" />
-                    <CommandList>
+                    <CommandList className="max-h-60 overflow-y-auto">
                       <CommandEmpty>No results found.</CommandEmpty>
                       <CommandGroup>
                         <CommandItem

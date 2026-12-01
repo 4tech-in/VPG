@@ -624,12 +624,24 @@ export default function AttendancePage() {
           const dayKey = format(d, "yyyy-MM-dd")
           const rec = emp.recordsByDay[dayKey]
           if (rec) {
-            if (rec.status === "Present") return "P"
-            if (rec.status === "Late") return "L"
-            if (rec.status === "HalfDay") return "HD"
-            if (rec.status === "Absent") return "A"
-            if (rec.status === "WeeklyOff") return "WO"
-            return rec.status
+            const statusCode =
+              rec.status === "Present"
+                ? "P"
+                : rec.status === "Late"
+                  ? "L"
+                  : rec.status === "HalfDay"
+                    ? "HD"
+                    : rec.status === "Absent"
+                      ? "A"
+                      : rec.status === "WeeklyOff"
+                        ? "WO"
+                        : rec.status || "-"
+            const inTime = rec.punchInTime ? format(new Date(rec.punchInTime), "hh:mm a") : ""
+            const outTime = rec.punchOutTime ? format(new Date(rec.punchOutTime), "hh:mm a") : ""
+            if (inTime && outTime) return `${statusCode} (${inTime} - ${outTime})`
+            if (inTime) return `${statusCode} (${inTime})`
+            if (outTime) return `${statusCode} (- ${outTime})`
+            return statusCode
           }
           return isWeekend(d) ? "WO" : "-"
         })

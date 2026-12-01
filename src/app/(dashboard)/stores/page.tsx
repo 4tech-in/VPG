@@ -1150,6 +1150,7 @@ export default function StoresPage() {
                             <SelectItem value="Tool">Tool</SelectItem>
                             <SelectItem value="Electronics">Electronics</SelectItem>
                             <SelectItem value="Furniture">Furniture</SelectItem>
+                            <SelectItem value="Plant & Machinery">Plant & Machinery</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
@@ -1267,6 +1268,7 @@ export default function StoresPage() {
                       <SelectItem value="Tool">Tool</SelectItem>
                       <SelectItem value="Electronics">Electronics</SelectItem>
                       <SelectItem value="Furniture">Furniture</SelectItem>
+                      <SelectItem value="Plant & Machinery">Plant & Machinery</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -1450,6 +1452,7 @@ export default function StoresPage() {
                       <SelectItem value="Tool">Tool</SelectItem>
                       <SelectItem value="Electronics">Electronics</SelectItem>
                       <SelectItem value="Furniture">Furniture</SelectItem>
+                      <SelectItem value="Plant & Machinery">Plant & Machinery</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

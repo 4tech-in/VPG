@@ -58,13 +58,13 @@ const mapApiProjectToProject = (apiProject: ApiProject): Project => {
   }
 }
 
-export function useProjects(autoFetch = true) {
+export function useProjects(autoFetch = true, initialLimit = 10) {
   const [projects, setProjects] = useState<Project[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const [page, setPage] = useState(1)
-  const [limit, setLimit] = useState(10)
+  const [limit, setLimit] = useState(initialLimit)
   const [search, setSearch] = useState("")
   const [debouncedSearch, setDebouncedSearch] = useState("")
   const [pagination, setPagination] = useState({
