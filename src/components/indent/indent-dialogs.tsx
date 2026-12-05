@@ -503,6 +503,17 @@ export function ViewIndentDialog({
               </div>
             )}
 
+            {indent.description && (
+              <div className="p-5 bg-amber-50/70 rounded-2xl border border-amber-200/70 border-dashed">
+                <span className="text-[8px] font-black text-amber-600 uppercase tracking-widest block mb-1">
+                  Indent Notes
+                </span>
+                <p className="text-[11px] font-bold text-zinc-800 leading-relaxed whitespace-pre-wrap">
+                  {indent.description}
+                </p>
+              </div>
+            )}
+
             {/* Requested Items */}
             <div className="space-y-4">
               <div className="flex items-center gap-3">
@@ -1004,6 +1015,7 @@ export function CreateIndentDialog({
   const [priority, setPriority] = useState("medium");
   const [estimateDeliveryDate, setEstimateDeliveryDate] = useState("");
   const [storageLocation, setStorageLocation] = useState("");
+  const [notes, setNotes] = useState("");
   const [indentType, setIndentType] = useState("material");
   const [locationTab, setLocationTab] = useState<"project" | "outside">(
     "project"
@@ -1383,6 +1395,7 @@ export function CreateIndentDialog({
     if (outsideId && outsideId !== "none")
       formData.append("outsideId", outsideId);
     if (storageLocation) formData.append("storageLocation", storageLocation);
+    if (notes.trim()) formData.append("description", notes.trim());
 
     const formattedItems = items.map((i) => ({
       itemId: i.itemId,
@@ -1414,6 +1427,7 @@ export function CreateIndentDialog({
       setPriority("medium");
       setEstimateDeliveryDate("");
       setStorageLocation("");
+      setNotes("");
       setIndentType("material");
       setLocationTab("project");
       setItems([
@@ -1555,6 +1569,18 @@ export function CreateIndentDialog({
                 value={storageLocation}
                 onChange={(e) => setStorageLocation(e.target.value)}
                 className="h-14 rounded-2xl bg-white border-zinc-100 font-bold shadow-sm px-4"
+              />
+            </div>
+
+            <div className="space-y-3 col-span-2">
+              <Label className="text-[11px] font-black text-zinc-900 uppercase tracking-tight">
+                Notes (Optional)
+              </Label>
+              <Textarea
+                placeholder="Add any indent notes or instructions for approval and PO creation..."
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                className="min-h-[84px] rounded-2xl bg-white border-zinc-100 font-medium text-sm shadow-sm p-4 resize-none"
               />
             </div>
           </div>

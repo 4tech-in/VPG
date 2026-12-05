@@ -5,6 +5,7 @@ export type ApiAsset = {
   projectId?: string
   name: string
   type: string
+  quantity?: number
   serialNumber?: string
   issuedDate?: string
   status: string

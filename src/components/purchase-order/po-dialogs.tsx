@@ -412,6 +412,16 @@ export function CreatePODialog({
 
               {selectedIndentId && activeIndent && (
                 <div className="space-y-4">
+                  {activeIndent.description && (
+                    <div className="p-4 bg-amber-50/70 rounded-2xl border border-amber-200/70 border-dashed">
+                      <span className="text-[9px] font-black text-amber-700 uppercase tracking-widest block mb-1">
+                        Indent Notes
+                      </span>
+                      <p className="text-xs font-semibold text-zinc-800 whitespace-pre-wrap leading-relaxed">
+                        {activeIndent.description}
+                      </p>
+                    </div>
+                  )}
                   <Label className="text-[10px] font-black text-zinc-500 uppercase tracking-wider pl-1">
                     Requested Items
                   </Label>

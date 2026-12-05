@@ -96,6 +96,7 @@ export default function StoresPage() {
   // Form states for creation
   const [newName, setNewName] = useState("")
   const [newType, setNewType] = useState("Equipment")
+  const [newQuantity, setNewQuantity] = useState("")
   const [newSerialNumber, setNewSerialNumber] = useState("")
   const [newIssuedDate, setNewIssuedDate] = useState("")
   const [newStatus, setNewStatus] = useState("Issued")
@@ -716,6 +717,7 @@ export default function StoresPage() {
         name: newName,
         type: newType,
         projectId: newProjectId,
+        quantity: newQuantity !== "" ? Number(newQuantity) : undefined,
         serialNumber: newSerialNumber.trim() || undefined,
         issuedDate: newIssuedDate || undefined,
         status: newStatus,
@@ -730,6 +732,7 @@ export default function StoresPage() {
       setNewName("")
       setNewProjectId("")
       setNewType("Equipment")
+      setNewQuantity("")
       setNewSerialNumber("")
       setNewIssuedDate("")
       setNewStatus("Issued")
@@ -1158,6 +1161,17 @@ export default function StoresPage() {
 
                     <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-2.5">
+                        <Label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Quantity (Optional)</Label>
+                        <Input
+                          type="number"
+                          min="0"
+                          placeholder="e.g. 1"
+                          value={newQuantity}
+                          onChange={(e) => setNewQuantity(e.target.value)}
+                          className="h-14 rounded-2xl bg-white border-zinc-100 font-bold text-sm focus:ring-primary shadow-sm"
+                        />
+                      </div>
+                      <div className="space-y-2.5">
                         <Label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Serial Number (Optional)</Label>
                         <Input 
                           placeholder="e.g. SN-982173" 
@@ -1166,6 +1180,9 @@ export default function StoresPage() {
                           className="h-14 rounded-2xl bg-white border-zinc-100 font-bold text-sm focus:ring-primary shadow-sm" 
                         />
                       </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-2.5">
                         <Label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Issued Date</Label>
                         <Input 
@@ -1175,9 +1192,6 @@ export default function StoresPage() {
                           className="h-14 rounded-2xl bg-white border-zinc-100 font-bold text-sm focus:ring-primary shadow-sm" 
                         />
                       </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-2.5">
                         <Label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Initial Status</Label>
                         <Select value={newStatus} onValueChange={setNewStatus}>
@@ -1191,6 +1205,9 @@ export default function StoresPage() {
                           </SelectContent>
                         </Select>
                       </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-2.5">
                         <Label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Maintenance Due</Label>
                         <Input 
