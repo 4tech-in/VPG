@@ -26,7 +26,7 @@ import {
 } from "lucide-react"
 
 import { ContentLayout } from "@/components/admin-panel/content-layout"
-import { exportToExcel } from "@/lib/export-excel"
+import { exportToExcel, exportAttendanceLogsSheet } from "@/lib/export-excel"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { DataTable } from "@/components/ui/data-table"
@@ -605,67 +605,34 @@ export default function AttendancePage() {
         return
       }
 
-      const headers = [
-        "Employee Name",
-        "Email",
-        "Phone",
-        "Department",
-        "Role",
-        ...monthDays.map((d) => format(d, "yyyy-MM-dd")),
-        "Present (P)",
-        "Late (L)",
-        "Half Day (HD)",
-        "Absent (A)",
-        "Weekly Off (WO)",
-      ]
+      const periodStart = format(monthDays[0], "yyyy/MM/dd")
+      const periodEnd = format(monthDays[monthDays.length - 1], "yyyy/MM/dd")
+      const periodText = `${periodStart} ~ ${periodEnd}`
 
-      const rows = monthMatrixData.map((emp) => {
-        const dayStatuses = monthDays.map((d) => {
+      const employeesForSheet = monthMatrixData.map((emp) => {
+        const dayTimings = monthDays.map((d) => {
           const dayKey = format(d, "yyyy-MM-dd")
           const rec = emp.recordsByDay[dayKey]
-          if (rec) {
-            const statusCode =
-              rec.status === "Present"
-                ? "P"
-                : rec.status === "Late"
-                  ? "L"
-                  : rec.status === "HalfDay"
-                    ? "HD"
-                    : rec.status === "Absent"
-                      ? "A"
-                      : rec.status === "WeeklyOff"
-                        ? "WO"
-                        : rec.status || "-"
-            const inTime = rec.punchInTime ? format(new Date(rec.punchInTime), "hh:mm a") : ""
-            const outTime = rec.punchOutTime ? format(new Date(rec.punchOutTime), "hh:mm a") : ""
-            if (inTime && outTime) return `${statusCode} (${inTime} - ${outTime})`
-            if (inTime) return `${statusCode} (${inTime})`
-            if (outTime) return `${statusCode} (- ${outTime})`
-            return statusCode
-          }
-          return isWeekend(d) ? "WO" : "-"
+          if (!rec) return ""
+          const inTime = rec.punchInTime ? format(new Date(rec.punchInTime), "HH:mm") : ""
+          const outTime = rec.punchOutTime ? format(new Date(rec.punchOutTime), "HH:mm") : ""
+          if (inTime && outTime) return `${inTime}\n${outTime}`
+          return inTime || outTime || ""
         })
 
-        return [
-          emp.name || "",
-          emp.email || "",
-          emp.mobile || "",
-          emp.dept || "",
-          emp.role || "",
-          ...dayStatuses,
-          emp.totalPresent,
-          emp.totalLate,
-          emp.totalHalfDay,
-          emp.totalAbsent,
-          emp.totalWeeklyOff,
-        ]
+        return {
+          no: emp.mobile || "",
+          name: emp.name || "",
+          dept: emp.dept || emp.role || "",
+          dayTimings,
+        }
       })
 
-      exportToExcel(
+      exportAttendanceLogsSheet(
         `attendance_month_sheet_${format(selectedMonth, "yyyy_MM")}.xlsx`,
-        `Attendance ${format(selectedMonth, "MMM yyyy")}`,
-        headers,
-        rows
+        periodText,
+        monthDays.length,
+        employeesForSheet
       )
       toast.success("Month attendance sheet exported to Excel successfully!")
     } else {

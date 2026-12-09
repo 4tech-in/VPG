@@ -157,14 +157,11 @@ function buildWorksheetXml(
 </worksheet>`;
 }
 
-/**
- * Exports tabular data as a genuine `.xlsx` Excel workbook without external dependencies.
- */
-export function exportToExcel(
+function downloadXlsx(
   filename: string,
   sheetName: string,
-  headers: string[],
-  rows: Array<Array<string | number | null | undefined>>,
+  stylesXml: string,
+  worksheetXml: string,
 ) {
   const safeSheetName = escapeXml(sheetName.replace(/[\\/*?:[\]]/g, " ").slice(0, 31) || "Sheet1");
   const safeFilename = filename.endsWith(".xlsx") ? filename : `${filename.replace(/\.csv$/i, "")}.xlsx`;
@@ -207,7 +204,38 @@ export function exportToExcel(
     },
     {
       name: "xl/styles.xml",
-      content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+      content: stylesXml,
+    },
+    {
+      name: "xl/worksheets/sheet1.xml",
+      content: worksheetXml,
+    },
+  ];
+
+  const blob = createZipBlob(
+    files,
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  );
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.setAttribute("href", url);
+  link.setAttribute("download", safeFilename);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+/**
+ * Exports tabular data as a genuine `.xlsx` Excel workbook without external dependencies.
+ */
+export function exportToExcel(
+  filename: string,
+  sheetName: string,
+  headers: string[],
+  rows: Array<Array<string | number | null | undefined>>,
+) {
+  const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
   <fonts count="2">
     <font><sz val="11"/><name val="Calibri"/></font>
@@ -228,24 +256,164 @@ export function exportToExcel(
     <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
     <xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>
   </cellXfs>
-</styleSheet>`,
-    },
-    {
-      name: "xl/worksheets/sheet1.xml",
-      content: buildWorksheetXml(headers, rows),
-    },
+</styleSheet>`;
+
+  downloadXlsx(filename, sheetName, stylesXml, buildWorksheetXml(headers, rows));
+}
+
+export interface AttendanceLogSheetEmployee {
+  no: string;
+  name: string;
+  dept: string;
+  dayTimings: string[];
+}
+
+/**
+ * Exports the monthly attendance matrix in the biometric "List of Logs" Excel format.
+ */
+export function exportAttendanceLogsSheet(
+  filename: string,
+  periodText: string,
+  daysCount: number,
+  employees: AttendanceLogSheetEmployee[],
+) {
+  const colsCount = Math.max(daysCount, 24);
+  const lastCol = columnLetter(colsCount - 1);
+
+  const colsXml = `<cols>${Array.from({ length: colsCount }, (_, i) =>
+    `<col min="${i + 1}" max="${i + 1}" width="6.5" customWidth="1"/>`,
+  ).join("")}</cols>`;
+
+  const merges: string[] = [
+    `A1:${lastCol}2`,
+    `A3:B3`,
+    `C3:${lastCol}3`,
   ];
 
-  const blob = createZipBlob(
-    files,
-    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  );
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.setAttribute("href", url);
-  link.setAttribute("download", safeFilename);
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  const rowXmls: string[] = [];
+
+  // Row 1 & 2: Title "List of Logs"
+  const row1Cells = Array.from({ length: colsCount }, (_, i) => {
+    const ref = `${columnLetter(i)}1`;
+    return i === 0
+      ? `<c r="${ref}" t="inlineStr" s="1"><is><t>List of Logs</t></is></c>`
+      : `<c r="${ref}" s="1"/>`;
+  }).join("");
+  const row2Cells = Array.from({ length: colsCount }, (_, i) =>
+    `<c r="${columnLetter(i)}2" s="1"/>`,
+  ).join("");
+  rowXmls.push(`<row r="1" ht="20" customHeight="1">${row1Cells}</row>`);
+  rowXmls.push(`<row r="2" ht="20" customHeight="1">${row2Cells}</row>`);
+
+  // Row 3: Period
+  const row3Cells = Array.from({ length: colsCount }, (_, i) => {
+    const ref = `${columnLetter(i)}3`;
+    if (i === 0) return `<c r="${ref}" t="inlineStr" s="2"><is><t>Period :</t></is></c>`;
+    if (i === 2) return `<c r="${ref}" t="inlineStr" s="2"><is><t>${escapeXml(periodText)}</t></is></c>`;
+    return `<c r="${ref}" s="2"/>`;
+  }).join("");
+  rowXmls.push(`<row r="3" ht="18" customHeight="1">${row3Cells}</row>`);
+
+  let currentRow = 4;
+
+  employees.forEach((emp, empIdx) => {
+    // 1. Day number header row (1..daysCount)
+    const dayRowNum = currentRow++;
+    const dayCells = Array.from({ length: colsCount }, (_, i) => {
+      const ref = `${columnLetter(i)}${dayRowNum}`;
+      if (i < daysCount) {
+        return `<c r="${ref}" s="3"><v>${i + 1}</v></c>`;
+      }
+      return `<c r="${ref}" s="3"/>`;
+    }).join("");
+    rowXmls.push(`<row r="${dayRowNum}" ht="16" customHeight="1">${dayCells}</row>`);
+
+    // 2. Employee info bar (alternating blue/teal fills like ZKTeco List of Logs)
+    const infoRowNum = currentRow++;
+    const barStyle = empIdx % 2 === 0 ? "4" : "5";
+    merges.push(
+      `A${infoRowNum}:B${infoRowNum}`,
+      `C${infoRowNum}:G${infoRowNum}`,
+      `I${infoRowNum}:J${infoRowNum}`,
+      `K${infoRowNum}:R${infoRowNum}`,
+      `S${infoRowNum}:T${infoRowNum}`,
+      `U${infoRowNum}:${lastCol}${infoRowNum}`,
+    );
+
+    const infoCells = Array.from({ length: colsCount }, (_, i) => {
+      const ref = `${columnLetter(i)}${infoRowNum}`;
+      if (i === 0) return `<c r="${ref}" t="inlineStr" s="${barStyle}"><is><t>No :</t></is></c>`;
+      if (i === 2) return `<c r="${ref}" t="inlineStr" s="${barStyle}"><is><t>${escapeXml(emp.no)}</t></is></c>`;
+      if (i === 8) return `<c r="${ref}" t="inlineStr" s="${barStyle}"><is><t>Name :</t></is></c>`;
+      if (i === 10) return `<c r="${ref}" t="inlineStr" s="${barStyle}"><is><t>${escapeXml(emp.name)}</t></is></c>`;
+      if (i === 18) return `<c r="${ref}" t="inlineStr" s="${barStyle}"><is><t>Dept :</t></is></c>`;
+      if (i === 20) return `<c r="${ref}" t="inlineStr" s="${barStyle}"><is><t>${escapeXml(emp.dept)}</t></is></c>`;
+      return `<c r="${ref}" s="${barStyle}"/>`;
+    }).join("");
+    rowXmls.push(`<row r="${infoRowNum}" ht="18" customHeight="1">${infoCells}</row>`);
+
+    // 3. Employee timings row (2 lines: CheckIn \n CheckOut)
+    const timingRowNum = currentRow++;
+    const timingCells = Array.from({ length: colsCount }, (_, i) => {
+      const ref = `${columnLetter(i)}${timingRowNum}`;
+      const val = i < daysCount ? (emp.dayTimings[i] || "") : "";
+      if (val) {
+        return `<c r="${ref}" t="inlineStr" s="6"><is><t xml:space="preserve">${escapeXml(val)}</t></is></c>`;
+      }
+      return `<c r="${ref}" s="6"/>`;
+    }).join("");
+    rowXmls.push(`<row r="${timingRowNum}" ht="28" customHeight="1">${timingCells}</row>`);
+  });
+
+  const mergeCellsXml = `<mergeCells count="${merges.length}">${merges
+    .map((m) => `<mergeCell ref="${m}"/>`)
+    .join("")}</mergeCells>`;
+
+  const worksheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  ${colsXml}
+  <sheetData>${rowXmls.join("")}</sheetData>
+  ${mergeCellsXml}
+</worksheet>`;
+
+  const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <fonts count="4">
+    <font><sz val="9"/><name val="Calibri"/></font>
+    <font><b/><sz val="16"/><name val="Times New Roman"/></font>
+    <font><b/><sz val="10"/><name val="Calibri"/></font>
+    <font><sz val="8"/><name val="Calibri"/></font>
+  </fonts>
+  <fills count="5">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFF3F4F6"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF1F8EDB"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF2AB7CA"/></patternFill></fill>
+  </fills>
+  <borders count="2">
+    <border><left/><right/><top/><bottom/><diagonal/></border>
+    <border>
+      <left style="thin"><color rgb="FF64748B"/></left>
+      <right style="thin"><color rgb="FF64748B"/></right>
+      <top style="thin"><color rgb="FF64748B"/></top>
+      <bottom style="thin"><color rgb="FF64748B"/></bottom>
+      <diagonal/>
+    </border>
+  </borders>
+  <cellStyleXfs count="1">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>
+  </cellStyleXfs>
+  <cellXfs count="7">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/>
+    <xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="3" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+  </cellXfs>
+</styleSheet>`;
+
+  downloadXlsx(filename, "Logs", stylesXml, worksheetXml);
 }
