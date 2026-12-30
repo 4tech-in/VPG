@@ -372,8 +372,10 @@ export function purchaseOrderReceiptHtml(
 
   const poRemark = String(po.remark || po.remarks || "").trim();
   const poNotes = String(po.notes || "").trim();
+  const indentNotes = String(po.indentId?.description || "").trim();
   const hasRemark = Boolean(poRemark);
   const hasConditions = Boolean(showConditions && poNotes);
+  const hasIndentNotes = Boolean(indentNotes);
   const formatReceiptText = (text: string) =>
     text.replace(/\\r\\n|\\n|\\r/g, "<br/>").replace(/\r\n|\n|\r/g, "<br/>");
 
@@ -803,6 +805,16 @@ export function purchaseOrderReceiptHtml(
             </thead>
             <tbody>
               ${itemsHtml}
+              ${
+                hasIndentNotes
+                  ? `
+              <tr>
+                <td colspan="8" style="padding: 6px 8px; border: 1px solid #000; text-align: left; font-size: 11px;">
+                  <strong>Indent Notes:</strong> ${formatReceiptText(indentNotes)}
+                </td>
+              </tr>`
+                  : ""
+              }
               <!-- Empty rows to fill space as in image -->
               <!-- Empty rows removed to save space -->
               <tr class="totals-row">

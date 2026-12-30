@@ -26,7 +26,7 @@ import {
 } from "lucide-react"
 
 import { ContentLayout } from "@/components/admin-panel/content-layout"
-import { exportToExcel, exportAttendanceLogsSheet } from "@/lib/export-excel"
+import { exportAttendanceLogsPdf, exportTableToPdf } from "@/lib/export-attendance-pdf"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { DataTable } from "@/components/ui/data-table"
@@ -598,7 +598,7 @@ export default function AttendancePage() {
     return list
   }, [users, data, search])
 
-  const handleExportAttendance = () => {
+  const handleExportAttendance = async () => {
     if (viewMode === "matrix") {
       if (monthMatrixData.length === 0) {
         toast.error("No employee records found to export for this month.")
@@ -628,13 +628,13 @@ export default function AttendancePage() {
         }
       })
 
-      exportAttendanceLogsSheet(
-        `attendance_month_sheet_${format(selectedMonth, "yyyy_MM")}.xlsx`,
+      await exportAttendanceLogsPdf(
+        `attendance_month_sheet_${format(selectedMonth, "yyyy_MM")}.pdf`,
         periodText,
         monthDays.length,
         employeesForSheet
       )
-      toast.success("Month attendance sheet exported to Excel successfully!")
+      toast.success("Month attendance sheet exported to PDF successfully!")
     } else {
       if (filteredData.length === 0) {
         toast.error("No attendance logs found to export.")
@@ -665,17 +665,18 @@ export default function AttendancePage() {
         return [name, email, dateStr, checkIn, checkOut, hours, status, note]
       })
 
-      exportToExcel(
-        `attendance_logs_${format(fromDate || new Date(), "yyyyMMdd")}_${format(toDate || new Date(), "yyyyMMdd")}.xlsx`,
+      await exportTableToPdf(
+        `attendance_logs_${format(fromDate || new Date(), "yyyyMMdd")}_${format(toDate || new Date(), "yyyyMMdd")}.pdf`,
         "Attendance Logs",
+        `Period: ${format(fromDate || new Date(), "yyyy-MM-dd")} to ${format(toDate || new Date(), "yyyy-MM-dd")}`,
         headers,
         rows
       )
-      toast.success("Attendance logs exported to Excel successfully!")
+      toast.success("Attendance logs exported to PDF successfully!")
     }
   }
 
-  const handleExportLeaves = () => {
+  const handleExportLeaves = async () => {
     if (filteredLeavesData.length === 0) {
       toast.error("No leave applications found to export.")
       return
@@ -707,13 +708,14 @@ export default function AttendancePage() {
       return [name, email, type, start, end, days, reason, status, applied]
     })
 
-    exportToExcel(
-      `leave_applications_${format(new Date(), "yyyy_MM_dd")}.xlsx`,
+    await exportTableToPdf(
+      `leave_applications_${format(new Date(), "yyyy_MM_dd")}.pdf`,
       "Leave Applications",
+      `Generated on ${format(new Date(), "yyyy-MM-dd")}`,
       headers,
       rows
     )
-    toast.success("Leave applications exported to Excel successfully!")
+    toast.success("Leave applications exported to PDF successfully!")
   }
 
   const columns: ColumnDef<AttendanceRecord>[] = [
@@ -993,10 +995,10 @@ export default function AttendancePage() {
                   variant="outline"
                   onClick={handleExportAttendance}
                   className="h-11 px-4 rounded-xl font-bold gap-2 text-zinc-700 bg-white hover:bg-zinc-50 border-zinc-200/80 shadow-sm transition-all text-xs cursor-pointer"
-                  title="Export Attendance Records as Excel"
+                  title="Export Attendance Records as PDF"
                 >
                   <Download className="h-4 w-4 text-[#006d64]" />
-                  <span>Export Excel</span>
+                  <span>Export PDF</span>
                 </Button>
               </>
             ) : (
@@ -1051,10 +1053,10 @@ export default function AttendancePage() {
                   variant="outline"
                   onClick={handleExportLeaves}
                   className="h-11 px-4 rounded-xl font-bold gap-2 text-zinc-700 bg-white hover:bg-zinc-50 border-zinc-200/80 shadow-sm transition-all text-xs cursor-pointer"
-                  title="Export Leave Records as Excel"
+                  title="Export Leave Records as PDF"
                 >
                   <Download className="h-4 w-4 text-zinc-700" />
-                  <span>Export Excel</span>
+                  <span>Export PDF</span>
                 </Button>
               </>
             )}
@@ -1182,7 +1184,7 @@ export default function AttendancePage() {
                       size="sm"
                       onClick={handleExportAttendance}
                       className="ml-auto sm:ml-2 h-7 px-2.5 rounded-lg text-[11px] font-bold gap-1.5 bg-white/10 hover:bg-white/20 text-teal-300 border border-white/10 transition-all cursor-pointer"
-                      title="Export Month Sheet as Excel"
+                      title="Export Month Sheet as PDF"
                     >
                       <Download className="h-3.5 w-3.5 text-teal-300" />
                       <span>Export</span>

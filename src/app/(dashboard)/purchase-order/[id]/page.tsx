@@ -808,6 +808,22 @@ export default function PODetailPage() {
               </div>
             </div>
 
+            {po.indentId?.description && (
+              <div className="bg-white p-5 rounded-lg border border-amber-200/80 shadow-sm space-y-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="h-8 w-8 rounded-lg bg-amber-50 flex items-center justify-center text-amber-600 border border-amber-100">
+                    <FileText className="h-4.5 w-4.5" />
+                  </div>
+                  <h4 className="text-xs font-black text-zinc-900 uppercase tracking-wider">
+                    Indent Notes
+                  </h4>
+                </div>
+                <div className="bg-amber-50/40 p-4 rounded-lg border border-amber-100 text-xs font-semibold text-zinc-800 leading-relaxed whitespace-pre-wrap">
+                  {po.indentId.description}
+                </div>
+              </div>
+            )}
+
             {/* Governance and Attachments dual panel */}
             <div className="grid grid-cols-1 md:grid-cols-[1.1fr,1.3fr] gap-6">
               {/* Governance Details */}
